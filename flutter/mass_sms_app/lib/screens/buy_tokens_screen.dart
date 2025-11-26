@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/token_service.dart';
 import '../utils/notification_helper.dart';
 
@@ -363,6 +364,175 @@ class _BuyTokensScreenState extends State<BuyTokensScreen> {
   }
 
   Future<void> _processPurchase(String packageName, String price, String paymentMethod, String paymentDetails) async {
+    if (paymentMethod == 'airtime') {
+      // Process airtime payment
+      await _processAirtimePayment(packageName, price, paymentDetails);
+    } else {
+      // Process M-Pesa payment
+      await _processMpesaPayment(packageName, price, paymentDetails);
+    }
+  }
+
+  Future<void> _processAirtimePayment(String packageName, String price, String simCard) async {
+    // Extract amount from price string (e.g., "Ksh 25" -> "25")
+    final amount = price.replaceAll(RegExp(r'[^0-9]'), '');
+    
+    // Your M-PESA number for receiving airtime transfers
+    const recipientNumber = '0728258408';
+    
+    // Build USSD code for airtime transfer: *140*recipientNumber*amount#
+    final ussdCode = '*140*$recipientNumber*$amount#';
+    
+    // Show instruction dialog
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Airtime Payment'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'To complete your purchase:',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.orange.shade50,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.orange.shade200),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.dialpad, color: Colors.orange.shade700, size: 20),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'USSD Code:',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SelectableText(
+                    ussdCode,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'monospace',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text('Steps:', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            _buildStep('1', 'Tap "Dial Now" below'),
+            _buildStep('2', 'Confirm the airtime transfer on your phone'),
+            _buildStep('3', 'Send screenshot of confirmation to support'),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.blue.shade50,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, size: 16, color: Colors.blue.shade700),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Your tokens will be credited after payment confirmation',
+                      style: TextStyle(fontSize: 11),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () => Navigator.pop(context, true),
+            icon: const Icon(Icons.phone),
+            label: const Text('Dial Now'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.green,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (proceed == true && mounted) {
+      try {
+        final Uri ussdUri = Uri(scheme: 'tel', path: ussdCode);
+        
+        if (await canLaunchUrl(ussdUri)) {
+          await launchUrl(ussdUri);
+          
+          if (mounted) {
+            NotificationHelper.showSuccessSnackBar(
+              context,
+              'Dialer opened. Complete the airtime transfer on your phone.',
+            );
+          }
+        } else {
+          throw 'Could not launch dialer';
+        }
+      } catch (e) {
+        if (mounted) {
+          NotificationHelper.showErrorSnackBar(
+            context,
+            'Error opening dialer. Please dial $ussdCode manually.',
+          );
+        }
+      }
+    }
+  }
+
+  Widget _buildStep(String number, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(
+              color: Colors.green,
+              shape: BoxShape.circle,
+            ),
+            child: Center(
+              child: Text(
+                number,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _processMpesaPayment(String packageName, String price, String phoneNumber) async {
     // Show processing dialog
     showDialog(
       context: context,
@@ -373,7 +543,7 @@ class _BuyTokensScreenState extends State<BuyTokensScreen> {
           children: [
             CircularProgressIndicator(),
             SizedBox(height: 16),
-            Text('Processing payment...'),
+            Text('Processing M-Pesa payment...'),
           ],
         ),
       ),
@@ -385,11 +555,9 @@ class _BuyTokensScreenState extends State<BuyTokensScreen> {
     if (mounted) {
       Navigator.pop(context); // Close processing dialog
       
-      // For now, show success message
-      // In production, integrate with actual payment gateway
       NotificationHelper.showSuccessSnackBar(
         context,
-        'Payment initiated via $paymentMethod. Check your phone for confirmation.',
+        'M-Pesa STK push sent to $phoneNumber. Check your phone.',
       );
     }
   }

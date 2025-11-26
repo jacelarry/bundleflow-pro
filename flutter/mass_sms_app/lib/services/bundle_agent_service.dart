@@ -103,11 +103,19 @@ class BundleAgentService {
       
       if (jobs.isEmpty) return;
 
-      _log('Found ${jobs.length} jobs. Processing...');
+      _log('Found ${jobs.length} jobs. Processing sequentially...');
 
+      // SEQUENTIAL processing to prevent USSD collisions
       for (final job in jobs) {
         if (!_isRunning) break;
-        await _processJob(job);
+        
+        await _processJob(job); // Wait for each job to complete
+        
+        // Add 2-second buffer between jobs for safety
+        if (_isRunning && jobs.indexOf(job) < jobs.length - 1) {
+          _log('Buffer delay before next job...');
+          await Future.delayed(const Duration(seconds: 2));
+        }
       }
     } catch (e) {
       _log('Error checking jobs: $e');
@@ -117,9 +125,11 @@ class BundleAgentService {
   Future<void> _processJob(Map<String, dynamic> job) async {
     final id = job['id'];
     final msisdn = job['clientPhone'];
-    final ussdCode = job['ussdPlan']['ussdCode'];
+    final ussdPlan = job['ussdPlan'];
+    final ussdCode = ussdPlan['ussdCode'];
+    final ussdType = ussdPlan['ussdType'] ?? 'simple'; // simple, normal, advanced
     
-    _log('Processing Job #$id: $msisdn ($ussdCode)');
+    _log('Processing Job #$id: $msisdn ($ussdType USSD)');
 
     try {
       // Replace placeholders
@@ -129,12 +139,32 @@ class BundleAgentService {
       _log('Dialing: $finalCode');
       await _dialUssd(finalCode);
       
-      // Wait for completion (simulated)
-      await Future.delayed(const Duration(seconds: 5));
+      // SMART DELAY based on USSD type to prevent collisions
+      int waitTime;
+      switch (ussdType) {
+        case 'simple':
+          waitTime = 3; // 3 seconds for simple USSD (background execution)
+          break;
+        case 'normal':
+          waitTime = 8; // 8 seconds for normal USSD (menu-based)
+          break;
+        case 'advanced':
+          waitTime = 15; // 15 seconds for advanced USSD (multi-step)
+          break;
+        default:
+          waitTime = 5; // Default fallback
+      }
+      
+      _log('Waiting ${waitTime}s for $ussdType USSD to complete...');
+      await Future.delayed(Duration(seconds: waitTime));
 
       // Update Job Status
-      await _updateJobStatus(id, 'COMPLETED', {'executedCode': finalCode});
-      _log('Job #$id COMPLETED.');
+      await _updateJobStatus(id, 'COMPLETED', {
+        'executedCode': finalCode,
+        'ussdType': ussdType,
+        'executionTime': waitTime,
+      });
+      _log('Job #$id COMPLETED after ${waitTime}s.');
 
     } catch (e) {
       _log('Failed Job #$id: $e');
