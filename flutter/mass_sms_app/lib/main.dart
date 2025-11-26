@@ -17,12 +17,22 @@ import 'screens/register_screen.dart';
 import 'services/auth_service.dart';
 import 'services/sms_listener_service.dart';
 
+import 'services/background_service.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
   // Initialize auth service
   final authService = AuthService();
   await authService.initialize();
+
+  // Initialize Background Service (24/7 execution)
+  try {
+    await BackgroundService().initialize();
+    print('Background Service Initialized');
+  } catch (e) {
+    print('Failed to init Background Service: $e');
+  }
 
   // Initialize SMS listener
   try {

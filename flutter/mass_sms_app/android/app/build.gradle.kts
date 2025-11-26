@@ -21,8 +21,8 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.mass_sms_app"
-        // Support Android 5.1 (API 22) and above
-        minSdk = flutter.minSdkVersion
+        // Support Android 5.1 (API 22) and above - Setting to 21 (Lollipop) covers it
+        minSdk = 21
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
