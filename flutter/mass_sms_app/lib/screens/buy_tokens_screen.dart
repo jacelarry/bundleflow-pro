@@ -618,56 +618,24 @@ class _BuyTokensScreenState extends State<BuyTokensScreen> {
                   ),
                   const SizedBox(height: 24),
                   const Text(
-                    'Buy SMS Packages',
+                    'Buy SMS Tokens',
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildTokenPackage(
-                          units: '250 units',
-                          duration: 'No Expiry',
-                          price: 'Ksh 25',
-                          color: Colors.blue,
-                        ),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 300),
+                      child: _buildTokenPackage(
+                        units: 'Unlimited SMS',
+                        duration: '24 hours',
+                        price: 'Ksh 40',
+                        color: Colors.orange,
+                        popular: true,
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildTokenPackage(
-                          units: 'Unlimited',
-                          duration: '24 hours',
-                          price: 'Ksh 45',
-                          color: Colors.orange,
-                          popular: true,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildTokenPackage(
-                          units: 'Unlimited',
-                          duration: '7 days',
-                          price: 'Ksh 200',
-                          color: Colors.green,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildTokenPackage(
-                          units: 'Unlimited',
-                          duration: '30 days',
-                          price: 'Ksh 350',
-                          color: Colors.purple,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                   const SizedBox(height: 24),
                   const Divider(thickness: 2),
