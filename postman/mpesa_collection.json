@@ -1,0 +1,37 @@
+{
+  "info": {
+    "name": "Mpesa Backend API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Mpesa Confirmation",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/mpesa/confirmation",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "Mpesa Validation",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/mpesa/validation"
+      }
+    },
+    {
+      "name": "Query Payment",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/mpesa/query",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"transactionId\":\"ID123\"}"
+        }
+      }
+    }
+  ]
+}

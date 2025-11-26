@@ -1,0 +1,17 @@
+{
+	"folders": [
+		{
+			"path": "../.."
+		},
+		{
+			"path": "../../../mass_sms_backend"
+		},
+		{
+			"path": "../../../mpesa-complete"
+		},
+		{
+			"path": "../../../nestjs-mpesa-backend"
+		}
+	],
+	"settings": {}
+}
